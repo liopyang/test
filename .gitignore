@@ -1,0 +1,4 @@
+node_modules/
+.remotion/
+render-out.log
+render-err.log

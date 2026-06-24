@@ -1,0 +1,25 @@
+{
+  "name": "website-deployment-bilibili",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bilibili-ready Remotion explainer about deploying a website to a server",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render DeployWebsite deliverables/video.mp4 --codec=h264 --crf=18",
+    "cover": "remotion still Cover deliverables/cover.png",
+    "thumbnail": "remotion still Thumbnail deliverables/thumbnail.png",
+    "lint": "tsc --noEmit",
+    "preview": "remotion render DeployWebsite deliverables/preview.gif --codec=gif --frames=0-299"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.382",
+    "@remotion/google-fonts": "^4.0.382",
+    "@remotion/transitions": "^4.0.382",
+    "@types/react": "^19.1.16",
+    "@types/react-dom": "^19.1.9",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remotion": "^4.0.382",
+    "typescript": "^5.8.3"
+  }
+}
