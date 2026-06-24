@@ -4,28 +4,25 @@ import {Frame} from '../components/Frame';
 import {Icon} from '../components/Icon';
 import type {SceneData} from '../data/scenes';
 
-const codeByStep: Record<number, string[]> = {
-  2: ['ssh deploy@example.com', 'sudo ufw allow 80,443/tcp', 'sudo adduser deploy'],
-  3: ['services:', '  nginx:', '    image: nginx:alpine', '    volumes: ["./dist:/usr/share/nginx/html:ro"]'],
-  4: ['A  example.com  →  SERVER_IP', 'certbot --nginx -d example.com', 'HTTPS  ✓  自动续期'],
-  6: ['curl -I https://example.com', 'docker compose logs -f', '备份 · 更新 · 监控'],
-};
-
 export const Scene = ({data}: {data: SceneData}) => {
-  const frame = useCurrentFrame(); const {fps} = useVideoConfig();
+  const frame = useCurrentFrame(); const {fps, durationInFrames} = useVideoConfig();
   const enter = spring({frame, fps, config: {damping: 200}});
   const y = interpolate(enter, [0, 1], [40, 0]);
-  const opacity = interpolate(frame, [0, 12], [0, 1], {extrapolateRight: 'clamp'});
-  const icons: Array<'browser' | 'domain' | 'server' | 'terminal' | 'lock' | 'check'> = ['browser', 'domain', 'server', 'terminal', 'lock', 'check'];
-  const lines = codeByStep[data.step];
+  const title = data.title.slice(0, Math.ceil(interpolate(frame, [0, 40], [0, data.title.length], {extrapolateRight: 'clamp'})));
+  const beatLength = Math.max(70, Math.floor((durationInFrames - 80) / data.visuals.length));
+  const active = Math.min(data.visuals.length - 1, Math.max(0, Math.floor((frame - 55) / beatLength)));
+  const beatFrame = Math.max(0, frame - 55 - active * beatLength);
+  const cardIn = spring({frame: beatFrame, fps, config: {damping: 200}});
+  const subtitle = data.narration.slice(0, Math.ceil(interpolate(frame, [50, durationInFrames - 50], [0, data.narration.length], {extrapolateRight: 'clamp'})));
+  const icon: 'browser' | 'domain' | 'server' | 'terminal' | 'lock' | 'check' = data.step === 0 ? 'browser' : data.step === 1 ? ['browser', 'domain', 'server', 'terminal'][active] as 'browser' | 'domain' | 'server' | 'terminal' : data.step === 4 ? 'lock' : data.step === 6 ? 'check' : 'terminal';
   return <Frame step={data.step}>
     <div style={{position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
-      <div style={{opacity, transform: `translateY(${y}px)`}}>
-        <div style={{color: '#7DB2FF', fontSize: 30, letterSpacing: 5, fontWeight: 700}}>{data.eyebrow}</div>
-        <h1 style={{fontSize: 74, lineHeight: 1.18, maxWidth: 1450, margin: '24px 0 0', letterSpacing: -2}}>{data.title}</h1>
+      <div style={{transform: `translateY(${y}px)`}}>
+        <div style={{color: '#2563EB', fontSize: 30, letterSpacing: 5, fontWeight: 700}}>{data.eyebrow}</div>
+        <h1 style={{fontSize: 74, lineHeight: 1.18, maxWidth: 1450, margin: '24px 0 0', letterSpacing: -2}}>{title}<span style={{color: '#2563EB'}}>|</span></h1>
       </div>
-      {data.step === 1 ? <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-around', padding: '0 45px'}}>{icons.slice(0, 4).map((icon, i) => <React.Fragment key={icon}><div style={{textAlign: 'center', transform: `scale(${spring({frame: frame - i * 7, fps, config: {damping: 200}})})`}}><Icon kind={icon}/><div style={{marginTop: 14, color: '#B5CAE0', fontSize: 27}}>{['浏览器', 'DNS', '服务器', 'Nginx'][i]}</div></div>{i < 3 && <div style={{fontSize: 65, color: '#4E8CFF'}}>→</div>}</React.Fragment>)}</div> : lines ? <div style={{alignSelf: 'center', width: 1250, background: '#091827E6', border: '1px solid #2B5785', borderRadius: 28, padding: '38px 52px', boxShadow: '0 24px 60px #0007'}}><div style={{display: 'flex', gap: 10, marginBottom: 28}}>{['#FF6B6B', '#FBBF24', '#34D399'].map(c => <div key={c} style={{width: 14, height: 14, borderRadius: 10, background: c}} />)}</div>{lines.map((line, i) => <div key={line} style={{fontFamily: 'JetBrains Mono, Consolas, monospace', fontSize: 31, color: i === lines.length - 1 ? '#55D7A1' : '#D5E6FA', lineHeight: 1.7, opacity: interpolate(frame, [18 + i * 9, 32 + i * 9], [0, 1], {extrapolateRight: 'clamp'})}}>{line}</div>)}</div> : <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 60}}><Icon kind="browser" size={180}/><div style={{fontSize: 100, color: '#4E8CFF'}}>→</div><Icon kind="server" color="#55D7A1" size={220}/><div style={{fontSize: 100, color: '#4E8CFF'}}>→</div><Icon kind="lock" color="#FBBF24" size={180}/></div>}
-      <div style={{maxWidth: 1500, borderLeft: '6px solid #34D399', paddingLeft: 28, paddingBottom: 70}}><div style={{fontSize: 33, lineHeight: 1.55, color: '#E7F0FA'}}>{data.caption}</div></div>
+      <div style={{alignSelf: 'center', width: 1220, minHeight: 260, background: '#FFFFFFE8', border: '1px solid #D5DAE1', borderRadius: 28, padding: '45px 58px', boxShadow: '0 18px 45px #1F29371C', display: 'flex', alignItems: 'center', gap: 44, transform: `translateY(${interpolate(cardIn, [0, 1], [32, 0])}px) scale(${interpolate(cardIn, [0, 1], [0.96, 1])})`}}><Icon kind={icon} color={data.step === 6 ? '#059669' : '#2563EB'} size={126}/><div><div style={{fontSize: 22, color: '#667085', letterSpacing: 3, marginBottom: 15}}>画面要点 {active + 1} / {data.visuals.length}</div><div style={{fontFamily: data.step >= 2 ? 'JetBrains Mono, Consolas, monospace' : '"Noto Sans SC", sans-serif', fontSize: 42, color: '#172033', fontWeight: 700}}>{data.visuals[active]}</div></div></div>
+      <div style={{maxWidth: 1560, borderLeft: '6px solid #059669', paddingLeft: 28, paddingBottom: 70}}><div style={{fontSize: 31, lineHeight: 1.55, color: '#283548', minHeight: 95}}>{subtitle}<span style={{color: '#2563EB'}}>|</span></div></div>
     </div>
   </Frame>;
 };
